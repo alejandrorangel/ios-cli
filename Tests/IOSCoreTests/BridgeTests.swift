@@ -58,3 +58,37 @@ import Testing
     #expect(diagnostics[2].message == "Did you mean 'text'?\nsecond line of the note")
     #expect(CodeIssues.parse("No issues found in 'App/App.swift'.", file: "/src/App.swift").isEmpty)
 }
+
+@Test func readsXcode27RenderPreviewResult() throws {
+    let result: [String: Any] = [
+        "displayName": "Section Heading", "errors": [],
+        "snapshot": ["path": "/tmp/Section Heading.png"],
+        "supportedOverrides": [
+            "localizations": ["en", "es"],
+            "previewVariants": ["Color Scheme": ["Light Appearance", "Dark Appearance"]],
+        ],
+    ]
+    #expect(try Previews.snapshot(in: result) == "/tmp/Section Heading.png")
+    #expect(Previews.supportedLocales(result) == ["en", "es"])
+    #expect(Previews.variants(Previews.supportedOverrides(result)?["previewVariants"]) == ["Color Scheme": ["Light Appearance", "Dark Appearance"]])
+}
+
+@Test func readsOlderRenderPreviewResult() throws {
+    let result: [String: Any] = ["errors": [], "previewSnapshotPath": "/tmp/a.png", "supportedLocalizations": ["en"]]
+    #expect(try Previews.snapshot(in: result) == "/tmp/a.png")
+    #expect(Previews.supportedLocales(result) == ["en"])
+}
+
+@Test func missingSnapshotNamesWhatXcodeReturned() {
+    #expect {
+        try Previews.snapshot(in: ["errors": [], "somethingNew": ["path": "/x"]])
+    } throws: { error in
+        "\(error)".contains("somethingNew")
+    }
+}
+
+@Test func mapsLocalPackageFileToItsNavigatorPath() {
+    // A local package shows up in the navigator under its own name, not its folder in the repo.
+    let candidates = ["PlayUI/Sources/PlayUI/Probe.swift", "Play/Play/Views/Probe.swift"]
+    #expect(Previews.bestMatch(for: "Play/PlayUI/Sources/PlayUI/Probe.swift", among: candidates) == "PlayUI/Sources/PlayUI/Probe.swift")
+}
